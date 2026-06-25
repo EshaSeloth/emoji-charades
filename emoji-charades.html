@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Emoji Charades</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c2e;--border:rgba(255,255,255,0.08);
+  --neon-purple:#b36bff;--neon-pink:#ff4fc8;--neon-cyan:#00f0ff;--neon-yellow:#ffe600;--neon-green:#39ff6e;--neon-red:#ff4f4f;
+  --text:#f0eeff;--muted:rgba(240,238,255,0.45);
+  --font:'Space Grotesk',sans-serif;--mono:'Space Mono',monospace;
+  --radius:14px;--radius-sm:8px;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+.screen{display:none;width:100%;max-width:960px;padding:1.5rem 2rem 3rem;animation:fadeIn 0.25s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;}
+button{cursor:pointer;font-family:var(--font);font-size:0.95rem;font-weight:500;border:none;border-radius:var(--radius-sm);padding:0.65rem 1.25rem;transition:all 0.15s;}
+.btn-primary{background:linear-gradient(135deg,var(--neon-purple),var(--neon-pink));color:#fff;font-weight:700;}
+.btn-primary:hover{filter:brightness(1.15);transform:translateY(-1px);}
+.btn-outline{background:transparent;border:1.5px solid var(--neon-cyan);color:var(--neon-cyan);}
+.btn-outline:hover{background:rgba(0,240,255,0.08);}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-ghost:hover{background:rgba(255,255,255,0.07);}
+input,select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:0.95rem;padding:0.65rem 1rem;width:100%;outline:none;transition:border-color 0.15s,box-shadow 0.15s;}
+input:focus,select:focus{border-color:var(--neon-purple);box-shadow:0 0 0 3px rgba(179,107,255,0.15);}
+select option{background:var(--surface2);}
+.label{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:0.5rem;}
+.tag{display:inline-block;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:3px 10px;border-radius:99px;}
+.tag-purple{background:rgba(179,107,255,0.15);color:var(--neon-purple);border:1px solid rgba(179,107,255,0.3);}
+.tag-cyan{background:rgba(0,240,255,0.1);color:var(--neon-cyan);border:1px solid rgba(0,240,255,0.25);}
+.tag-green{background:rgba(57,255,110,0.1);color:var(--neon-green);border:1px solid rgba(57,255,110,0.25);}
+.tag-yellow{background:rgba(255,230,0,0.1);color:var(--neon-yellow);border:1px solid rgba(255,230,0,0.25);}
+.tag-pink{background:rgba(255,79,200,0.12);color:var(--neon-pink);border:1px solid rgba(255,79,200,0.28);}
+.divider{border:none;border-top:1px solid var(--border);margin:1.25rem 0;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+@media(max-width:640px){.grid-2{grid-template-columns:1fr;}}
+
+/* HERO */
+.hero-title{font-family:var(--mono);font-size:2.6rem;font-weight:700;background:linear-gradient(90deg,var(--neon-purple) 0%,var(--neon-cyan) 60%,var(--neon-pink) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;margin-bottom:0.35rem;}
+.hero-sub{color:var(--muted);font-size:1rem;margin-bottom:2rem;}
+
+/* ROOM CODE */
+.room-code-display{font-family:var(--mono);font-size:2.2rem;font-weight:700;letter-spacing:8px;color:var(--neon-cyan);text-shadow:0 0 20px rgba(0,240,255,0.5);}
+
+/* PLAYER SLOTS */
+.player-slot{display:flex;align-items:center;gap:10px;padding:0.65rem 1rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.88rem;transition:border-color 0.2s;}
+.player-slot.filled{border-color:rgba(179,107,255,0.35);}
+.player-slot.empty{color:var(--muted);font-style:italic;}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;flex-shrink:0;}
+
+/* EMOJI STAGE */
+.emoji-stage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2.5rem 1rem 2rem;text-align:center;margin-bottom:1rem;position:relative;}
+.category-eyebrow{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--neon-purple);margin-bottom:0.75rem;}
+.emoji-clue{font-size:4rem;letter-spacing:14px;line-height:1;filter:drop-shadow(0 0 18px rgba(179,107,255,0.5));display:block;}
+
+/* TIMER */
+.timer-circle{position:relative;width:60px;height:60px;flex-shrink:0;}
+.timer-circle svg{transform:rotate(-90deg);}
+.timer-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:1.1rem;font-weight:700;color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,240,255,0.6);}
+
+/* CHAT */
+.chat-box{height:200px;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;display:flex;flex-direction:column;gap:5px;margin-bottom:10px;scroll-behavior:smooth;}
+.chat-box::-webkit-scrollbar{width:4px;}
+.chat-box::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:99px;}
+.msg{font-size:0.88rem;line-height:1.5;}
+.msg .who{font-weight:700;margin-right:5px;}
+.msg.correct .pts{color:var(--neon-green);font-family:var(--mono);font-size:0.78rem;margin-left:6px;}
+.msg.wrong .ans{color:var(--neon-red);}
+.msg.system{color:var(--muted);font-size:0.82rem;font-style:italic;}
+.chat-input-row{display:flex;gap:8px;}
+.chat-input-row input{flex:1;}
+
+/* LEADERBOARD */
+.lb-row{display:flex;align-items:center;gap:12px;padding:0.75rem 1rem;border-radius:var(--radius-sm);margin-bottom:6px;transition:background 0.15s;}
+.lb-row.first{background:rgba(255,230,0,0.07);border:1px solid rgba(255,230,0,0.2);}
+.lb-row.second{background:rgba(0,240,255,0.05);border:1px solid rgba(0,240,255,0.15);}
+.lb-row.third{background:rgba(179,107,255,0.07);border:1px solid rgba(179,107,255,0.2);}
+.lb-row.other{background:var(--surface2);border:1px solid var(--border);}
+.lb-rank{font-family:var(--mono);font-size:1.2rem;width:32px;text-align:center;flex-shrink:0;}
+.lb-name{flex:1;font-weight:500;font-size:0.95rem;}
+.lb-pts{font-family:var(--mono);font-size:1rem;font-weight:700;}
+.lb-row.first .lb-pts{color:var(--neon-yellow);}
+.lb-row.second .lb-pts{color:var(--neon-cyan);}
+.lb-row.third .lb-pts{color:var(--neon-purple);}
+.lb-row.other .lb-pts{color:var(--muted);}
+.progress-bar-bg{background:var(--surface2) !important;border-radius:99px;height:6px;overflow:hidden;flex:1;max-width:140px;}
+.progress-bar-fill{height:100%;border-radius:99px;transition:width 0.5s;}
+
+/* PHASE BADGE */
+.phase-banner{text-align:center;padding:0.75rem;background:rgba(179,107,255,0.08);border:1px solid rgba(179,107,255,0.2);border-radius:var(--radius-sm);margin-bottom:1rem;}
+
+/* REVEAL BOX */
+.reveal-box{background:var(--surface2);border-radius:var(--radius-sm);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:1rem;border:1px solid var(--border);}
+</style>
+</head>
+<body>
+
+<!-- ========== CREATE ROOM ========== -->
+<div class="screen active" id="screen-create">
+  <div style="text-align:center;margin-bottom:2rem;padding-top:2rem;">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem;">🎭</div>
+    <div class="hero-title">Emoji Charades</div>
+    <p class="hero-sub">Guess movies & countries from emojis — fastest wins</p>
+  </div>
+
+  <div class="grid-2" style="max-width:700px;margin:0 auto;">
+    <div class="card" style="border-color:rgba(179,107,255,0.3);box-shadow:0 0 0 1px rgba(179,107,255,0.1),0 0 24px rgba(179,107,255,0.1);">
+      <p style="font-weight:700;font-size:1.1rem;margin-bottom:1.25rem;color:var(--neon-purple);">Create room</p>
+      <p class="label">Your nickname</p>
+      <input type="text" id="host-name" placeholder="Your nickname" style="margin-bottom:1.5rem;" maxlength="20"/>
+      <button class="btn-primary" style="width:100%;font-size:1rem;padding:0.8rem;" onclick="createRoom()">Create room →</button>
+      <div style="display:flex;gap:8px;margin-top:1rem;justify-content:center;">
+        <span class="tag tag-cyan">🎬 8 Movies</span>
+        <span class="tag tag-pink">🌍 8 Countries</span>
+        <span class="tag tag-yellow">16 Rounds</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <p style="font-weight:700;font-size:1.1rem;margin-bottom:1.25rem;color:var(--neon-cyan);">Join room</p>
+      <p class="label">Your nickname</p>
+      <input type="text" id="join-name" placeholder="Your nickname" style="margin-bottom:1rem;" maxlength="20"/>
+      <p class="label">Room code</p>
+      <input type="text" id="join-code" placeholder="Room code" style="margin-bottom:1.25rem;font-family:var(--mono);letter-spacing:3px;font-size:1rem;" maxlength="8"/>
+      <p id="join-err" style="color:var(--neon-red);font-size:0.8rem;display:none;margin-bottom:8px;"></p>
+      <button class="btn-outline" style="width:100%;font-size:1rem;padding:0.8rem;" onclick="joinRoom()">Join room →</button>
+      <hr class="divider"/>
+      <p class="label" style="margin-bottom:6px;">How to play</p>
+      <ul style="color:var(--muted);font-size:0.83rem;padding-left:1.1rem;line-height:2;">
+        <li>Emojis represent a movie or country</li>
+        <li>Type answer in chat &amp; press Enter</li>
+        <li>100 pts at start — drops 4 pts/sec</li>
+        <li>Wrong answer = 0 pts that round</li>
+        <li>8 rounds movies + 8 rounds countries</li>
+        <li>Most points at the end wins 🏆</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ========== WAITING ROOM ========== -->
+<div class="screen" id="screen-waiting">
+  <div style="text-align:center;margin-bottom:1.5rem;padding-top:1.5rem;">
+    <div class="hero-title" style="font-size:2rem;">Room ready!</div>
+    <p style="color:var(--muted);margin-top:0.3rem;">Share the code with your team</p>
+  </div>
+  <div style="max-width:560px;margin:0 auto;">
+    <div class="card" style="text-align:center;margin-bottom:1rem;border-color:rgba(0,240,255,0.3);box-shadow:0 0 24px rgba(0,240,255,0.08);">
+      <p class="label" style="margin-bottom:6px;">Room code</p>
+      <div class="room-code-display" id="display-code">SHR-0000</div>
+      <p style="color:var(--muted);font-size:0.82rem;margin-top:6px;">Share this with your team to join</p>
+    </div>
+    <div class="card" style="margin-bottom:1rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <p style="font-weight:600;">Players in room</p>
+        <span id="waiting-count" style="color:var(--muted);font-size:0.85rem;font-family:var(--mono);">1 joined</span>
+      </div>
+      <div id="waiting-players" style="display:flex;flex-direction:column;gap:8px;margin-bottom:1.25rem;"></div>
+      <div id="waiting-info" style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;text-align:center;">Waiting for others to join... You can start anytime.</div>
+      <button class="btn-primary" style="width:100%;font-size:1rem;padding:0.8rem;" onclick="startGame()">Start game →</button>
+    </div>
+    <div style="text-align:center;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;" id="waiting-cats"></div>
+  </div>
+</div>
+
+<!-- ========== GAME ========== -->
+<div class="screen" id="screen-game">
+  <!-- Top bar -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span class="tag tag-purple" id="round-tag">Round 1/8</span>
+      <span class="tag" id="phase-tag" style="background:rgba(0,240,255,0.1);color:var(--neon-cyan);border:1px solid rgba(0,240,255,0.25);">🎬 Movies</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 14px;text-align:center;">
+        <p style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:1px;">Score</p>
+        <p id="my-score" style="font-family:var(--mono);font-size:1.4rem;font-weight:700;color:var(--neon-yellow);text-shadow:0 0 10px rgba(255,230,0,0.4);">0</p>
+      </div>
+      <div class="timer-circle">
+        <svg viewBox="0 0 60 60" width="60" height="60">
+          <circle cx="30" cy="30" r="26" fill="none" stroke="rgba(0,240,255,0.12)" stroke-width="5"/>
+          <circle id="timer-arc" cx="30" cy="30" r="26" fill="none" stroke="var(--neon-cyan)" stroke-width="5"
+            stroke-dasharray="163.4" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+        <div class="timer-num" id="timer-num">25</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Emoji stage -->
+  <div class="emoji-stage">
+    <p class="category-eyebrow" id="stage-eyebrow">🎬 Guess the movie</p>
+    <span class="emoji-clue" id="current-emoji">🕷️🕸️🦸</span>
+    <div id="hint-display" style="display:none;margin-top:1rem;padding:8px 16px;background:rgba(255,230,0,0.08);border:1px solid rgba(255,230,0,0.25);border-radius:var(--radius-sm);font-size:0.9rem;color:var(--neon-yellow);">
+      💡 <span id="hint-text"></span>
+    </div>
+  </div>
+
+  <!-- Host hint buttons -->
+  <div id="host-hint-row" style="display:none;text-align:center;margin-bottom:1rem;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+    <button class="btn-ghost" onclick="giveHint(1)" id="hint-btn-1" style="font-size:0.82rem;border-color:rgba(255,230,0,0.3);color:var(--neon-yellow);">💡 Hint 1 · First letter</button>
+    <button class="btn-ghost" onclick="giveHint(2)" id="hint-btn-2" style="font-size:0.82rem;border-color:rgba(255,230,0,0.3);color:var(--neon-yellow);">💡 Hint 2 · Word count</button>
+    <button class="btn-ghost" onclick="giveHint(3)" id="hint-btn-3" style="font-size:0.82rem;border-color:rgba(255,230,0,0.3);color:var(--neon-yellow);">💡 Hint 3 · Clue</button>
+  </div>
+
+  <div class="grid-2">
+    <!-- Chat -->
+    <div class="card" style="padding:1rem;">
+      <p class="label" style="margin-bottom:8px;">Live answers</p>
+      <div class="chat-box" id="chatbox"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Type answer and press Enter..." onkeydown="submitAnswer(event)" autocomplete="off"/>
+        <button class="btn-primary" style="padding:0.65rem 1rem;" onclick="submitAnswer({key:'Enter'})">↵</button>
+      </div>
+    </div>
+
+    <!-- Live leaderboard -->
+    <div class="card" style="padding:1rem;">
+      <p class="label" style="margin-bottom:10px;">Leaderboard</p>
+      <div id="game-lb"></div>
+      <hr class="divider" style="margin:0.75rem 0;"/>
+      <div class="reveal-box" id="reveal-box" style="display:none;">
+        <div>
+          <p style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Answer</p>
+          <p id="reveal-answer" style="font-weight:700;font-size:1rem;color:var(--neon-green);"></p>
+        </div>
+        <button class="btn-primary" id="next-btn" style="padding:0.6rem 1.1rem;font-size:0.85rem;" onclick="nextRound()">Next →</button>
+      </div>
+      <div id="round-status" style="font-size:0.8rem;color:var(--muted);text-align:center;padding:4px 0;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ROUND LEADERBOARD (between rounds) ========== -->
+<div class="screen" id="screen-roundlb">
+  <div style="max-width:600px;margin:0 auto;padding-top:1rem;">
+    <div style="text-align:center;margin-bottom:1.25rem;">
+      <span class="tag" id="rlb-tag" style="background:rgba(179,107,255,0.15);color:var(--neon-purple);border:1px solid rgba(179,107,255,0.3);">Round 1 complete</span>
+      <p style="font-weight:700;font-size:1.5rem;margin-top:0.5rem;" id="rlb-winner-msg"></p>
+    </div>
+    <div class="card" style="margin-bottom:1rem;">
+      <p class="label" style="margin-bottom:10px;">Standings</p>
+      <div id="roundlb-rows"></div>
+    </div>
+    <div class="reveal-box" style="margin-bottom:1rem;">
+      <div>
+        <p style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">That was</p>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="rlb-emoji" style="font-size:1.6rem;letter-spacing:6px;"></span>
+          <span style="font-size:0.9rem;color:var(--muted);">= <strong id="rlb-answer" style="color:var(--text);"></strong></span>
+        </div>
+      </div>
+    </div>
+    <!-- Phase transition notice -->
+    <div id="phase-notice" style="display:none;text-align:center;background:rgba(0,240,255,0.07);border:1px solid rgba(0,240,255,0.2);border-radius:var(--radius-sm);padding:0.75rem;margin-bottom:1rem;">
+      <p style="color:var(--neon-cyan);font-weight:600;font-size:0.95rem;">🌍 Movies done! Now switching to Countries</p>
+    </div>
+    <button class="btn-primary" id="rlb-next-btn" style="width:100%;font-size:1rem;padding:0.8rem;" onclick="continueFromRoundLB()">Continue →</button>
+  </div>
+</div>
+
+<!-- ========== FINAL LEADERBOARD ========== -->
+<div class="screen" id="screen-final">
+  <div style="max-width:640px;margin:0 auto;padding-top:1rem;">
+    <div style="text-align:center;margin-bottom:2rem;">
+      <div style="font-size:2.5rem;margin-bottom:0.5rem;">🏆</div>
+      <div class="hero-title" style="font-size:2.2rem;">Final Results</div>
+      <p style="color:var(--muted);margin-top:0.3rem;">16 rounds complete</p>
+    </div>
+    <div class="card" style="margin-bottom:1.25rem;border-color:rgba(255,230,0,0.2);background:rgba(255,230,0,0.03);">
+      <p style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;text-align:center;">Champion</p>
+      <p id="final-winner" style="font-family:var(--mono);font-size:1.8rem;font-weight:700;text-align:center;color:var(--neon-yellow);text-shadow:0 0 20px rgba(255,230,0,0.4);"></p>
+    </div>
+    <div class="card" style="margin-bottom:1.25rem;">
+      <p class="label" style="margin-bottom:12px;">All players</p>
+      <div id="final-lb-rows"></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-primary" style="flex:1;font-size:1rem;padding:0.8rem;" onclick="restartGame()">Play again →</button>
+      <button class="btn-ghost" style="flex:1;font-size:1rem;padding:0.8rem;" onclick="goTo('create')">New room →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const HINTS = {
+  "Avatar":{"h3":"A world with blue-skinned aliens on a lush moon called Pandora"},
+  "Titanic":{"h3":"A love story aboard a ship that sank in 1912"},
+  "Jurassic Park":{"h3":"A theme park where dinosaurs come back to life — and escape"},
+  "The Lion King":{"h3":"An animated Disney film about a lion prince whose father is killed"},
+  "Toy Story":{"h3":"Pixar's first film — toys that come alive when humans leave the room"},
+  "Finding Nemo":{"h3":"A clownfish crosses the ocean to find his lost son"},
+  "Frozen":{"h3":"Two sisters, one with ice powers, set in a Scandinavian-style kingdom"},
+  "Moana":{"h3":"A Polynesian girl sails across the ocean to save her island"},
+  "Coco":{"h3":"A boy enters the Land of the Dead during the Day of the Dead festival"},
+  "Up":{"h3":"An old man ties thousands of balloons to his house and flies to South America"},
+  "Inside Out":{"h3":"The emotions inside a young girl's head are characters — Joy, Sadness, Anger, Fear, Disgust"},
+  "Monsters Inc":{"h3":"Monsters power their city by scaring children through closet doors"},
+  "Cars":{"h3":"A racecar gets stranded in a small town and learns what matters in life"},
+  "Shrek":{"h3":"A grumpy green ogre rescues a princess with a talking donkey"},
+  "Kung Fu Panda":{"h3":"A clumsy panda is chosen as the legendary Dragon Warrior"},
+  "Madagascar":{"h3":"Zoo animals escape to a wild island in Africa"},
+  "Despicable Me":{"h3":"A supervillain adopts three girls and gets outsmarted by them"},
+  "Minions":{"h3":"Small yellow creatures who serve the most despicable villain"},
+  "The Incredibles":{"h3":"A family of superheroes forced to live in secret — until a new villain appears"},
+  "Zootopia":{"h3":"A bunny cop and a fox team up to solve a mystery in a city run by animals"},
+  "Harry Potter":{"h3":"A boy discovers he's a wizard and attends Hogwarts School of Witchcraft"},
+  "Pirates of the Caribbean":{"h3":"A charming, eccentric pirate captain searches for the Black Pearl"},
+  "Star Wars":{"h3":"An epic space saga about the battle between the Force and the dark side"},
+  "The Avengers":{"h3":"Marvel's greatest superheroes team up to stop an alien invasion of Earth"},
+  "Spider-Man":{"h3":"A teenager bitten by a radioactive spider gains superpowers in New York City"},
+  "Iron Man":{"h3":"A billionaire builds a powered suit of armour to escape captivity — and becomes a hero"},
+  "Batman":{"h3":"A billionaire who witnessed his parents' murder fights crime as a masked vigilante"},
+  "Superman":{"h3":"An alien from Krypton with extraordinary powers protects Earth as a cape-wearing hero"},
+  "Wonder Woman":{"h3":"An Amazonian warrior princess fights in World War I for justice and peace"},
+  "Black Panther":{"h3":"The king of the fictional African nation Wakanda protects his technologically advanced homeland"},
+  "Guardians of the Galaxy":{"h3":"A group of misfit space criminals become unlikely heroes to save the universe"},
+  "Thor":{"h3":"The Norse god of thunder is banished to Earth and must prove himself worthy"},
+  "Captain America":{"h3":"A World War II soldier is frozen and wakes up in the modern world as a super soldier"},
+  "Doctor Strange":{"h3":"A surgeon loses his hands in an accident and becomes a master of the mystic arts"},
+  "Dune":{"h3":"A noble family takes control of a desert planet that produces the universe's most valuable substance"},
+  "Interstellar":{"h3":"Astronauts travel through a wormhole near Saturn to find a new home for humanity"},
+  "The Martian":{"h3":"An astronaut is accidentally left behind on Mars and must survive alone"},
+  "Jaws":{"h3":"A great white shark terrorises a beach town — a police chief must stop it"},
+  "Alien":{"h3":"A spaceship crew encounters a deadly extraterrestrial creature that gestates inside humans"},
+  "Terminator":{"h3":"A machine from the future is sent back in time to kill a woman before her son can lead a resistance"},
+  "Ghostbusters":{"h3":"Scientists build a ghost-catching business in New York City"},
+  "The Conjuring":{"h3":"Based on real paranormal investigators who help a family haunted in their farmhouse"},
+  "Annabelle":{"h3":"A demonic doll from the Conjuring universe terrorises a young couple"},
+  "The Nun":{"h3":"A priest and novitiate investigate a demonic force haunting a Romanian monastery"},
+  "A Quiet Place":{"h3":"A family survives in a post-apocalyptic world by making absolutely no sound"},
+  "The Green Mile":{"h3":"A death row prison guard forms a bond with a gentle giant who has miraculous healing powers"},
+  "La La Land":{"h3":"A jazz musician and an aspiring actress fall in love while chasing their dreams in Los Angeles"},
+  "Home Alone":{"h3":"An 8-year-old is accidentally left behind when his family flies to Paris for Christmas"},
+  "Money Heist":{"h3":"A Spanish heist series where a criminal mastermind called The Professor robs the Royal Mint"},
+  "Squid Game":{"h3":"Desperate people in debt compete in deadly versions of children's games for a massive cash prize"},
+  "Stranger Things":{"h3":"Kids in a small town in the 1980s encounter a supernatural parallel dimension called the Upside Down"},
+  "Wednesday":{"h3":"The dark, deadpan daughter of the Addams Family attends a school for monster outcasts"},
+  "The Last of Us":{"h3":"A gruff survivor escorts a girl who may be immune to a fungal zombie apocalypse across America"},
+  "Friends":{"h3":"Six friends navigate life and love in New York City apartments across ten seasons"},
+  "The Office":{"h3":"A mockumentary set in a paper company's branch office in Scranton, Pennsylvania"},
+  "Brooklyn Nine-Nine":{"h3":"A comedy about a quirky detective and his colleagues in a New York police precinct"},
+  "Modern Family":{"h3":"A mockumentary following three related but very different families in California"},
+  "The Big Bang Theory":{"h3":"Two brilliant physicists and their genius friends navigate social life in Pasadena, California"},
+  "How I Met Your Mother":{"h3":"A father tells his kids the long story of how he met their mother, set in New York"},
+  "Suits":{"h3":"A college dropout with a photographic memory works as an associate at a top Manhattan law firm"},
+  "Lucifer":{"h3":"The Devil gets bored of Hell, moves to Los Angeles and helps the LAPD solve crimes"},
+  "Sherlock":{"h3":"A modern BBC adaptation of Sherlock Holmes set in contemporary London"},
+  "Breaking Bad":{"h3":"A chemistry teacher diagnosed with cancer starts cooking methamphetamine to secure his family's future"},
+  "Prison Break":{"h3":"A structural engineer gets himself arrested to help his wrongly convicted brother escape from prison"},
+  "Peaky Blinders":{"h3":"A powerful gangster family runs organised crime in post-WWI Birmingham, England"},
+  "Narcos":{"h3":"The true story of Colombian drug lord Pablo Escobar and the rise of the Medellín Cartel"},
+  "Game of Thrones":{"h3":"Noble families battle for the Iron Throne while a supernatural threat rises beyond the Wall"},
+  "Loki":{"h3":"Marvel's trickster god navigates a bureaucratic time agency after stealing the Tesseract"},
+  "The Mandalorian":{"h3":"A lone bounty hunter in the outer reaches of the galaxy protects a mysterious child with Force powers"},
+  "Cobra Kai":{"h3":"A sequel to The Karate Kid — the rivalry between Daniel LaRusso and Johnny Lawrence continues"},
+  "Pokémon":{"h3":"A young trainer travels the world to catch creatures and become the very best Pokémon master"},
+  "Doraemon":{"h3":"A robotic cat from the future travels back in time to help a clumsy schoolboy with futuristic gadgets"},
+  "Mr Bean":{"h3":"A childlike, nearly wordless British man causes chaos everywhere he goes"},
+  "United States":{"h3":"Home to Hollywood, the Grand Canyon, and the world's most visited theme parks"},
+  "Canada":{"h3":"The second largest country by area, famous for maple syrup and ice hockey"},
+  "Mexico":{"h3":"Home to ancient Aztec ruins, the Day of the Dead festival, and the world's best street food"},
+  "Brazil":{"h3":"Largest country in South America, hosts the world's biggest carnival in Rio de Janeiro"},
+  "Argentina":{"h3":"Home to tango, Patagonia, and one of football's greatest rivalries"},
+  "United Kingdom":{"h3":"An island nation of four countries including England, Scotland, Wales and Northern Ireland"},
+  "Ireland":{"h3":"Known as the Emerald Isle — famous for its green countryside and pub culture"},
+  "France":{"h3":"Home to the Louvre, the most visited country in the world"},
+  "Germany":{"h3":"Known for Oktoberfest, the Berlin Wall, and being the birthplace of the car"},
+  "Italy":{"h3":"Home to the Roman Colosseum, Vatican City, and the world's best pasta"},
+  "Spain":{"h3":"Known for flamenco dancing, La Tomatina festival, and the running of the bulls"},
+  "Portugal":{"h3":"A western European nation famous for Fado music, pastéis de nata, and Age of Exploration"},
+  "Netherlands":{"h3":"Famous for tulip fields, windmills, and being the cycling capital of the world"},
+  "Belgium":{"h3":"Home of the EU headquarters, famous for waffles, chocolate and over 1,000 types of beer"},
+  "Switzerland":{"h3":"A landlocked country famous for precision watches, skiing and being permanently neutral in wars"},
+  "Austria":{"h3":"Birthplace of Mozart and Freud, famous for the Alps and classical music"},
+  "Norway":{"h3":"Famous for the Northern Lights, fjords, and being home to the Nobel Peace Prize"},
+  "Sweden":{"h3":"Home of IKEA, ABBA, Volvo, and the Nobel Prize ceremony"},
+  "Finland":{"h3":"The happiest country in the world for several years running — and the official home of Santa Claus"},
+  "Denmark":{"h3":"Home of LEGO, The Little Mermaid statue, and the concept of hygge"},
+  "Iceland":{"h3":"An island nation powered almost entirely by geothermal energy with more volcanoes than any other country"},
+  "Poland":{"h3":"Home of Chopin, Marie Curie, and the medieval city of Kraków"},
+  "Greece":{"h3":"Birthplace of democracy, the Olympics, and Western philosophy"},
+  "Turkey":{"h3":"A country straddling Europe and Asia — home to Istanbul and the underground city of Derinkuyu"},
+  "Russia":{"h3":"The largest country in the world by area, spanning 11 time zones"},
+  "India":{"h3":"Home to the Taj Mahal, Bollywood, and the world's largest democracy"},
+  "China":{"h3":"Home to the Great Wall, the world's oldest continuous civilisation, and the most spoken language on Earth"},
+  "Japan":{"h3":"An island nation famous for samurai culture, anime, and having the world's busiest pedestrian crossing"},
+  "South Korea":{"h3":"Home of K-pop, K-dramas, Samsung, and kimchi"},
+  "Thailand":{"h3":"Known as the Land of Smiles — famous for Buddhist temples, street food, and tropical beaches"},
+  "Vietnam":{"h3":"A Southeast Asian country famous for pho, Ha Long Bay, and the ancient town of Hội An"},
+  "Singapore":{"h3":"A tiny city-state that is one of the world's most expensive and cleanest countries"},
+  "Malaysia":{"h3":"Home to the Petronas Twin Towers, tropical rainforests, and incredible street food"},
+  "Indonesia":{"h3":"The world's largest archipelago nation with over 17,000 islands including Bali"},
+  "Philippines":{"h3":"An archipelago of over 7,600 islands famous for pristine beaches and jeepney culture"},
+  "Sri Lanka":{"h3":"A teardrop-shaped island nation famous for Ceylon tea and ancient Buddhist temples"},
+  "Nepal":{"h3":"Home to 8 of the world's 10 tallest mountains including Mount Everest"},
+  "Bhutan":{"h3":"A Himalayan kingdom that measures success by Gross National Happiness, not GDP"},
+  "United Arab Emirates":{"h3":"Home to Dubai's Burj Khalifa — the world's tallest building — and Abu Dhabi"},
+  "Saudi Arabia":{"h3":"Home to Islam's two holiest cities — Mecca and Medina"},
+  "Qatar":{"h3":"The smallest country to host the FIFA World Cup — in 2022"},
+  "Egypt":{"h3":"Home to the Great Pyramids of Giza — the only surviving wonder of the ancient world"},
+  "South Africa":{"h3":"Known as the Rainbow Nation — home to Nelson Mandela and the Cape of Good Hope"},
+  "Kenya":{"h3":"Famous for the Great Migration, where millions of wildebeest cross the Maasai Mara"},
+  "Morocco":{"h3":"A North African kingdom where the Sahara Desert meets medieval medinas and Atlantic coastline"},
+  "Australia":{"h3":"Home to the Great Barrier Reef, the world's largest living structure, and unique wildlife"},
+  "New Zealand":{"h3":"Filming location of The Lord of the Rings — famous for Maori culture and adventure sports"},
+  "Fiji":{"h3":"A Pacific island nation of 330 islands famous for its coral reefs and traditional kava ceremonies"},
+  "Maldives":{"h3":"The world's lowest-lying country — famous for overwater bungalows and coral atolls"},
+  "Antarctica":{"h3":"The coldest, driest and windiest continent — with no permanent human residents"},
+};
+
+const MOVIES_DATA = [
+  {name:"Avatar",           emoji:"💙👽🌿🌊"},
+  {name:"Titanic",          emoji:"🚢🧊💔🌊"},
+  {name:"Jurassic Park",    emoji:"🦖🦕🌿🏕️"},
+  {name:"The Lion King",    emoji:"🦁👑🌅🌍"},
+  {name:"Toy Story",        emoji:"🤠🚀👾🧸"},
+  {name:"Finding Nemo",     emoji:"🐠🌊🔍🐡"},
+  {name:"Frozen",           emoji:"❄️👸🌨️⛄"},
+  {name:"Moana",            emoji:"🌊🌺⛵🐚"},
+  {name:"Coco",             emoji:"💀🎸🌼🎭"},
+  {name:"Up",               emoji:"🏠🎈👴🐕"},
+  {name:"Inside Out",       emoji:"🧠😊😢😠🎡"},
+  {name:"Monsters Inc",     emoji:"👾🚪😱🏭"},
+  {name:"Cars",             emoji:"🏎️🏁⛽🔧"},
+  {name:"Shrek",            emoji:"🧅👹💚🏰"},
+  {name:"Kung Fu Panda",    emoji:"🐼🥋🏯🍜"},
+  {name:"Madagascar",       emoji:"🦁🦓🦒🏝️"},
+  {name:"Despicable Me",    emoji:"🟡😈🍌🔬"},
+  {name:"Minions",          emoji:"🟡👓🍌😂"},
+  {name:"The Incredibles",  emoji:"💪🦸‍♀️🦸‍♂️💥"},
+  {name:"Zootopia",         emoji:"🦊🐰🏙️🚔"},
+  {name:"Harry Potter",     emoji:"⚡🧙‍♂️🦉🏰"},
+  {name:"Pirates of the Caribbean", emoji:"🏴‍☠️⚓🦜🗡️"},
+  {name:"Star Wars",        emoji:"⚔️🌌🤖👾"},
+  {name:"The Avengers",     emoji:"🦸‍♂️🛡️⚡🤖"},
+  {name:"Spider-Man",       emoji:"🕷️🕸️🏙️🦸"},
+  {name:"Iron Man",         emoji:"🤖❤️🚀⚙️"},
+  {name:"Batman",           emoji:"🦇🌃💰🦸"},
+  {name:"Superman",         emoji:"🦸‍♂️🌍✈️💪"},
+  {name:"Wonder Woman",     emoji:"👸⚔️🌟💫"},
+  {name:"Black Panther",    emoji:"🐾👑🌍💜"},
+  {name:"Guardians of the Galaxy", emoji:"🚀🌌💚🎵"},
+  {name:"Thor",             emoji:"⚡🔨👑🌩️"},
+  {name:"Captain America",  emoji:"🛡️⭐🦅🇺🇸"},
+  {name:"Doctor Strange",   emoji:"🪄⭕🌀🔮"},
+  {name:"Dune",             emoji:"🏜️🪱🌙👁️"},
+  {name:"Interstellar",     emoji:"🚀🌌⏰🕳️"},
+  {name:"The Martian",      emoji:"🔴🪐🚀🌱"},
+  {name:"Jaws",             emoji:"🦈🌊😱🏖️"},
+  {name:"Alien",            emoji:"👽🚀😱🔬"},
+  {name:"Terminator",       emoji:"🤖💀🔫⚙️"},
+  {name:"Ghostbusters",     emoji:"👻🔫🚌🏙️"},
+  {name:"The Conjuring",    emoji:"👻😱🏠🙏"},
+  {name:"Annabelle",        emoji:"🪆😱👁️🩸"},
+  {name:"The Nun",          emoji:"⛪👻😱🕯️"},
+  {name:"A Quiet Place",    emoji:"🤫😱👂🌾"},
+  {name:"The Green Mile",   emoji:"🟢🚶‍♂️⚡🙏"},
+  {name:"La La Land",       emoji:"🌆🎷💃🌟"},
+  {name:"Home Alone",       emoji:"🏠👦😱🎄"},
+  {name:"Money Heist",      emoji:"💰🔴🎭🏦"},
+  {name:"Squid Game",       emoji:"🦑🎮💚☂️"},
+  {name:"Stranger Things",  emoji:"🌀🚲🔦👾"},
+  {name:"Wednesday",        emoji:"🖤💀🏫👁️"},
+  {name:"The Last of Us",   emoji:"🍄🌿😢🎸"},
+  {name:"Friends",          emoji:"☕👫🛋️🌆"},
+  {name:"The Office",       emoji:"📎💼😐🏢"},
+  {name:"Brooklyn Nine-Nine",emoji:"🚔🍩🕵️‍♀️9️⃣"},
+  {name:"Modern Family",    emoji:"🏡👨‍👩‍👧‍👦📸😄"},
+  {name:"The Big Bang Theory",emoji:"🔭🧠🎮🧬"},
+  {name:"How I Met Your Mother",emoji:"🍺📖❓💛"},
+  {name:"Suits",            emoji:"👔⚖️💼🏙️"},
+  {name:"Lucifer",          emoji:"😈🔥🕺🌹"},
+  {name:"Sherlock",         emoji:"🔍🎩🧪🇬🇧"},
+  {name:"Breaking Bad",     emoji:"⚗️🧪💊🌵"},
+  {name:"Prison Break",     emoji:"🏛️🔓🗺️✈️"},
+  {name:"Peaky Blinders",   emoji:"🎩🔫🔪🇬🇧"},
+  {name:"Narcos",           emoji:"🌿💊🔫🇨🇴"},
+  {name:"Game of Thrones",  emoji:"🐉👑⚔️❄️"},
+  {name:"Loki",             emoji:"🦹🌀⏳🐍"},
+  {name:"The Mandalorian",  emoji:"🪖🚀👶🌌"},
+  {name:"Cobra Kai",        emoji:"🥋🐍🏆🇺🇸"},
+  {name:"Pokémon",          emoji:"⚡🐭🎯🔴"},
+  {name:"Doraemon",         emoji:"🤖🔵🎒🚪"},
+  {name:"Mr Bean",          emoji:"🧸😐🚗🇬🇧"},
+];
+
+const COUNTRIES_DATA = [
+  {name:"United States",   emoji:"🗽🦅🍔🎸"},
+  {name:"Canada",          emoji:"🍁🏒🐻🏔️"},
+  {name:"Mexico",          emoji:"🌮🎭🦅🌵"},
+  {name:"Brazil",          emoji:"⚽🌴🎉🐦"},
+  {name:"Argentina",       emoji:"⚽💃🥩🌿"},
+  {name:"United Kingdom",  emoji:"👑🎡☕🏰"},
+  {name:"Ireland",         emoji:"☘️🍺🏰🌦️"},
+  {name:"France",          emoji:"🗼🥐🍷🎨"},
+  {name:"Germany",         emoji:"🏰🍺⚙️🌭"},
+  {name:"Italy",           emoji:"🍕🗿🎭🍝"},
+  {name:"Spain",           emoji:"💃🐂🍊⛪"},
+  {name:"Portugal",        emoji:"🐓🌊🎸🍷"},
+  {name:"Netherlands",     emoji:"🌷🧀🚲🎡"},
+  {name:"Belgium",         emoji:"🍫🍺🍟🏰"},
+  {name:"Switzerland",     emoji:"🏔️⌚🧀🍫"},
+  {name:"Austria",         emoji:"🎻🏔️🎶⛷️"},
+  {name:"Norway",          emoji:"🌌🎿🐟⛵"},
+  {name:"Sweden",          emoji:"🪆🏂🎤🫙"},
+  {name:"Finland",         emoji:"🦌🎿🌲🧖"},
+  {name:"Denmark",         emoji:"🧜‍♀️🚲🧆🏰"},
+  {name:"Iceland",         emoji:"🌋🌌🐳♨️"},
+  {name:"Poland",          emoji:"🦅🥟🏰🌲"},
+  {name:"Greece",          emoji:"🏛️🫒🏖️⛵"},
+  {name:"Turkey",          emoji:"🕌🫙🐱☕"},
+  {name:"Russia",          emoji:"🏰❄️🎭🐻"},
+  {name:"India",           emoji:"🕌🐘🌶️💃"},
+  {name:"China",           emoji:"🐉🥢🏯🧧"},
+  {name:"Japan",           emoji:"⛩️🍜🗼🌸"},
+  {name:"South Korea",     emoji:"🍜🎤📱🏯"},
+  {name:"Thailand",        emoji:"🐘🏯🌶️🙏"},
+  {name:"Vietnam",         emoji:"🌿🍜🚲🎑"},
+  {name:"Singapore",       emoji:"🦁🌆🍜🛫"},
+  {name:"Malaysia",        emoji:"🦧🌴🍢🕌"},
+  {name:"Indonesia",       emoji:"🌋🏖️🦅🌴"},
+  {name:"Philippines",     emoji:"🌊🐚🍚🌺"},
+  {name:"Sri Lanka",       emoji:"🌿🐘🍵🦁"},
+  {name:"Nepal",           emoji:"🏔️🙏🏯🌄"},
+  {name:"Bhutan",          emoji:"🏔️🐉🧘🌿"},
+  {name:"United Arab Emirates", emoji:"🏙️🐪🛢️🕌"},
+  {name:"Saudi Arabia",    emoji:"🕌🐪🛢️☀️"},
+  {name:"Qatar",           emoji:"⚽🕌🏙️🐪"},
+  {name:"Egypt",           emoji:"🏛️🐫🔱🌅"},
+  {name:"South Africa",    emoji:"🦁🌈🏉🌍"},
+  {name:"Kenya",           emoji:"🦁🌍🏃🌄"},
+  {name:"Morocco",         emoji:"🕌🏜️🍊🌺"},
+  {name:"Australia",       emoji:"🦘🏄🪃☀️"},
+  {name:"New Zealand",     emoji:"🐑🌋🏉🌿"},
+  {name:"Fiji",            emoji:"🌺🏖️🌊🐠"},
+  {name:"Maldives",        emoji:"🌊🐟🏝️☀️"},
+  {name:"Antarctica",      emoji:"🧊🐧❄️🌌"},
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const state = {
+  myName: '',
+  isHost: false,
+  roomCode: '',
+  category: null,  // 'movies','countries','both'
+  players: [],     // [{name, score, color}]
+  rounds: [],      // array of {name, emoji} to play
+  currentRound: 0,
+  totalRounds: 0,
+  phase: 'movies', // 'movies' or 'countries'
+  timerInterval: null,
+  timeLeft: 25,
+  roundAnswered: false,
+  roundWinner: null,
+  currentPts: 100,
+};
+
+const COLORS = [
+  {bg:'rgba(179,107,255,0.15)',fg:'var(--neon-purple)'},
+  {bg:'rgba(0,240,255,0.12)',fg:'var(--neon-cyan)'},
+  {bg:'rgba(255,79,200,0.12)',fg:'var(--neon-pink)'},
+  {bg:'rgba(57,255,110,0.12)',fg:'var(--neon-green)'},
+  {bg:'rgba(255,230,0,0.12)',fg:'var(--neon-yellow)'},
+  {bg:'rgba(255,79,79,0.12)',fg:'var(--neon-red)'},
+  {bg:'rgba(179,107,255,0.2)',fg:'#a0cfff)'},
+  {bg:'rgba(0,240,255,0.2)',fg:'#ffd6fa'},
+];
+
+function initials(name){ return name.slice(0,2).toUpperCase(); }
+function shuffle(arr){ let a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; }
+function generateCode(){ return 'SHR-'+Math.floor(1000+Math.random()*9000); }
+
+// ─── SCREENS ─────────────────────────────────────────────────────────────────
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ─── CATEGORY: always movies + countries ─────────────────────────────────────
+
+// ─── CREATE ROOM ─────────────────────────────────────────────────────────────
+function createRoom(){
+  const name = document.getElementById('host-name').value.trim();
+  if(!name){ document.getElementById('host-name').focus(); return; }
+  state.myName = name;
+  state.isHost = true;
+  state.category = 'both';
+  state.roomCode = generateCode();
+  state.players = [{name, score:0, color:COLORS[0]}];
+  document.getElementById('display-code').textContent = state.roomCode;
+  renderWaitingPlayers();
+  const catEl = document.getElementById('waiting-cats');
+  catEl.innerHTML = '<span class="tag tag-cyan">🎬 8 Movies</span> <span class="tag tag-pink">🌍 8 Countries</span>';
+  goTo('waiting');
+}
+
+// ─── JOIN ROOM ────────────────────────────────────────────────────────────────
+function joinRoom(){
+  const name = document.getElementById('join-name').value.trim();
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  const err = document.getElementById('join-err');
+  if(!name){ document.getElementById('join-name').focus(); return; }
+  if(!code){ err.textContent='Enter a room code.'; err.style.display='block'; return; }
+
+  // Simulate joining (single-device demo)
+  state.myName = name;
+  state.isHost = false;
+  state.roomCode = code;
+  if(!state.players.find(p=>p.name===name)){
+    state.players.push({name, score:0, color:COLORS[state.players.length % COLORS.length]});
+  }
+  renderWaitingPlayers();
+  goTo('waiting');
+}
+
+function renderWaitingPlayers(){
+  const container = document.getElementById('waiting-players');
+  container.innerHTML = '';
+  state.players.forEach((p,i)=>{
+    const div = document.createElement('div');
+    div.className = 'player-slot filled';
+    div.innerHTML = `<div class="avatar" style="background:${p.color.bg};color:${p.color.fg};">${initials(p.name)}</div>
+      <span style="flex:1;">${p.name}</span>
+      ${i===0?'<span class="tag tag-purple">host</span>':''}`;
+    container.appendChild(div);
+  });
+  document.getElementById('waiting-count').textContent = state.players.length + ' joined';
+}
+
+// ─── BUILD ROUNDS ─────────────────────────────────────────────────────────────
+function buildRounds(){
+  const rounds = shuffle(MOVIES_DATA).slice(0,8).map(r=>({...r,phase:'movies'}))
+    .concat(shuffle(COUNTRIES_DATA).slice(0,8).map(r=>({...r,phase:'countries'})));
+  return rounds;
+}
+
+// ─── START GAME ───────────────────────────────────────────────────────────────
+function startGame(){
+  state.rounds = buildRounds();
+  state.totalRounds = state.rounds.length;
+  state.currentRound = 0;
+  state.players.forEach(p=>p.score=0);
+  goTo('game');
+  loadRound();
+}
+
+function loadRound(){
+  if(state.currentRound >= state.totalRounds){ showFinal(); return; }
+  const r = state.rounds[state.currentRound];
+  state.roundAnswered = false;
+  state.roundWinner = null;
+  state.playersAnswered = new Set();
+  state.timeLeft = 25;
+  state.currentPts = 100;
+  state.hintGiven = false;
+
+  // Update UI
+  const isMovies = r.phase==='movies';
+  const phaseNum = isMovies ? (state.currentRound+1) : (state.currentRound - 8 + 1);
+  const totalPhase = 8;
+  document.getElementById('round-tag').textContent = `Round ${phaseNum}/${totalPhase}`;
+  document.getElementById('phase-tag').textContent = isMovies ? '🎬 Movies' : '🌍 Countries';
+  document.getElementById('phase-tag').className = isMovies ? 'tag tag-cyan' : 'tag tag-pink';
+  document.getElementById('stage-eyebrow').textContent = isMovies ? '🎬 Guess the movie' : '🌍 Guess the country';
+  document.getElementById('current-emoji').textContent = r.emoji;
+  document.getElementById('timer-num').textContent = 25;
+  document.getElementById('timer-arc').setAttribute('stroke','var(--neon-cyan)');
+  document.getElementById('timer-arc').setAttribute('stroke-dashoffset','0');
+  document.getElementById('reveal-box').style.display = 'none';
+  document.getElementById('round-status').textContent = '';
+  document.getElementById('chat-input').value = '';
+  document.getElementById('chat-input').disabled = false;
+  document.getElementById('chat-input').focus();
+  document.getElementById('hint-display').style.display = 'none';
+  document.getElementById('hint-text').textContent = '';
+  // Show/hide hint buttons for host only
+  const hintRow = document.getElementById('host-hint-row');
+  hintRow.style.display = state.isHost ? 'flex' : 'none';
+  [1,2,3].forEach(n=>{
+    const btn = document.getElementById('hint-btn-'+n);
+    if(btn){ btn.disabled=false; btn.style.opacity='1'; }
+  });
+  state.hintsGiven = 0;
+
+  // Clear chat
+  const box = document.getElementById('chatbox');
+  box.innerHTML = `<div class="msg system">Round ${phaseNum} started — guess the ${isMovies?'movie':'country'}!</div>`;
+
+  renderGameLB();
+  startTimer();
+}
+
+// ─── TIMER ────────────────────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(state.timerInterval);
+  const arc = document.getElementById('timer-arc');
+  const numEl = document.getElementById('timer-num');
+  const total = 163.4;
+  state.timerInterval = setInterval(()=>{
+    state.timeLeft--;
+    state.currentPts = Math.max(0, 100 - (25 - state.timeLeft)*4);
+    numEl.textContent = state.timeLeft;
+    arc.setAttribute('stroke-dashoffset', total*(1 - state.timeLeft/25));
+    if(state.timeLeft <= 5) arc.setAttribute('stroke','var(--neon-red)');
+    else if(state.timeLeft <= 10) arc.setAttribute('stroke','var(--neon-yellow)');
+    if(state.timeLeft <= 0){
+      clearInterval(state.timerInterval);
+      document.getElementById('chat-input').disabled = true;
+      document.getElementById('chat-input').placeholder = "Time's up!";
+      timeUp();
+    }
+  }, 1000);
+}
+
+function timeUp(){
+  const r = state.rounds[state.currentRound];
+  const box = document.getElementById('chatbox');
+  const msg = document.createElement('div');
+  msg.className='msg system';
+  msg.textContent = `⏰ Time's up! The answer was: ${r.name}`;
+  box.appendChild(msg);
+  box.scrollTop=box.scrollHeight;
+  revealAnswer(r.name);
+}
+
+function submitAnswer(e){
+  if(e.key !== 'Enter') return;
+  // Block if timer already at 0
+  if(state.timeLeft <= 0) return;
+  const input = document.getElementById('chat-input');
+  const val = input.value.trim();
+  if(!val) return;
+  input.value = '';
+
+  const r = state.rounds[state.currentRound];
+  const correct = val.toLowerCase().replace(/[^a-z0-9]/g,'') === r.name.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const box = document.getElementById('chatbox');
+  const msg = document.createElement('div');
+  const player = state.players.find(p=>p.name===state.myName) || state.players[0];
+
+  if(correct){
+    // Check if this player already answered correctly this round
+    if(state.playersAnswered && state.playersAnswered.has(state.myName)){
+      msg.className='msg system';
+      msg.textContent = 'You already answered correctly this round!';
+      box.appendChild(msg); box.scrollTop=box.scrollHeight;
+      return;
+    }
+    // Points = exactly what the timer says right now, no floor
+    const pts = state.currentPts;
+    player.score += pts;
+    if(!state.playersAnswered) state.playersAnswered = new Set();
+    state.playersAnswered.add(state.myName);
+    // Track first correct for winner display
+    if(!state.roundWinner) state.roundWinner = {name:state.myName, pts};
+    msg.className='msg correct';
+    msg.innerHTML=`<span class="who" style="color:${player.color.fg};">${state.myName}:</span><span class="ans">${val}</span><span class="pts">+${pts} pts ✓</span>`;
+    box.appendChild(msg); box.scrollTop=box.scrollHeight;
+    updateMyScore();
+    renderGameLB();
+  } else {
+    msg.className='msg wrong';
+    msg.innerHTML=`<span class="who" style="color:${player.color.fg};">${state.myName}:</span><span class="ans">${val} ✗</span>`;
+    box.appendChild(msg); box.scrollTop=box.scrollHeight;
+  }
+}
+
+function revealAnswer(answer){
+  document.getElementById('reveal-answer').textContent = answer;
+  document.getElementById('reveal-box').style.display = 'flex';
+  document.getElementById('round-status').textContent = '';
+  document.getElementById('chat-input').disabled = true;
+  document.getElementById('chat-input').placeholder = "Time's up!";
+}
+
+// ─── HINTS (host only, 3 progressive hints) ──────────────────────────────────
+function giveHint(n){
+  const r = state.rounds[state.currentRound];
+  const name = r.name;
+  const words = name.split(' ');
+  let hintText = '';
+
+  if(n===1){
+    // Hint 1: first letter of the answer
+    hintText = `First letter: "${name[0].toUpperCase()}"`;
+  } else if(n===2){
+    // Hint 2: word count + first letter of each word
+    hintText = words.length===1
+      ? `1 word, ${name.length} letters`
+      : `${words.length} words — starts with: ${words.map(w=>'"'+w[0].toUpperCase()+'"').join(', ')}`;
+  } else if(n===3){
+    // Hint 3: written clue
+    const h = HINTS[name];
+    hintText = h ? h.h3 : `A well-known ${r.phase==='movies'?'movie or TV show':'country'}`;
+  }
+
+  // Disable that button
+  const btn = document.getElementById('hint-btn-'+n);
+  if(btn){ btn.disabled=true; btn.style.opacity='0.35'; }
+
+  // Show in hint display (last hint shown)
+  document.getElementById('hint-text').textContent = `Hint ${n}: ${hintText}`;
+  document.getElementById('hint-display').style.display = 'block';
+
+  // Post in chat
+  const box = document.getElementById('chatbox');
+  const msg = document.createElement('div');
+  msg.className='msg system';
+  msg.innerHTML = `💡 <strong>Hint ${n}:</strong> ${hintText}`;
+  box.appendChild(msg);
+  box.scrollTop=box.scrollHeight;
+}
+
+function updateMyScore(){
+  const p = state.players.find(p=>p.name===state.myName)||state.players[0];
+  document.getElementById('my-score').textContent = p ? p.score : 0;
+}
+
+// ─── GAME LEADERBOARD ─────────────────────────────────────────────────────────
+function renderGameLB(){
+  const sorted = [...state.players].sort((a,b)=>b.score-a.score);
+  const maxScore = sorted[0]?.score || 1;
+  const container = document.getElementById('game-lb');
+  container.innerHTML = '';
+  sorted.forEach((p,i)=>{
+    const barColors = ['var(--neon-yellow)','var(--neon-cyan)','var(--neon-purple)','var(--neon-pink)','var(--neon-green)'];
+    const pct = maxScore > 0 ? Math.max(4, Math.round((p.score/maxScore)*100)) : 4;
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:7px;';
+    row.innerHTML=`<div class="avatar" style="background:${p.color.bg};color:${p.color.fg};font-size:0.6rem;">${initials(p.name)}</div>
+      <span style="font-size:0.85rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.name}</span>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:${barColors[i%barColors.length]};"></div></div>
+      <span style="font-family:var(--mono);font-size:0.78rem;color:${barColors[i%barColors.length]};min-width:34px;text-align:right;">${p.score}</span>`;
+    container.appendChild(row);
+  });
+}
+
+// ─── ROUND LEADERBOARD ────────────────────────────────────────────────────────
+function nextRound(){
+  // Show round leaderboard first
+  const r = state.rounds[state.currentRound];
+  const sorted = [...state.players].sort((a,b)=>b.score-a.score);
+  const maxScore = sorted[0]?.score||1;
+
+  document.getElementById('rlb-tag').textContent = `Round ${state.currentRound+1} complete`;
+  const winner = state.roundWinner;
+  document.getElementById('rlb-winner-msg').innerHTML = winner
+    ? `<span style="color:var(--neon-green);">🎉 ${winner.name}</span> got it! <span style="font-family:var(--mono);font-size:1rem;color:var(--neon-yellow);">+${winner.pts} pts</span>`
+    : `<span style="color:var(--muted);">No one got it this round!</span>`;
+
+  document.getElementById('rlb-emoji').textContent = r.emoji;
+  document.getElementById('rlb-answer').textContent = r.name;
+
+  // Phase notice
+  const isLast = state.currentRound === 7;
+  document.getElementById('phase-notice').style.display = isLast ? 'block' : 'none';
+
+  // Leaderboard rows
+  const rows = document.getElementById('roundlb-rows');
+  rows.innerHTML = '';
+  const barColors=['var(--neon-yellow)','var(--neon-cyan)','var(--neon-purple)','var(--neon-pink)','var(--neon-green)'];
+  sorted.forEach((p,i)=>{
+    const cls = i===0?'lb-row first':i===1?'lb-row second':i===2?'lb-row third':'lb-row other';
+    const ranks=['🥇','🥈','🥉'];
+    const pct = maxScore>0?Math.max(4,Math.round((p.score/maxScore)*100)):4;
+    const row=document.createElement('div');row.className=cls;
+    row.innerHTML=`<span class="lb-rank">${ranks[i]||'<span style="font-family:var(--mono);font-size:0.9rem;color:var(--muted);">'+(i+1)+'</span>'}</span>
+      <div class="avatar" style="background:${p.color.bg};color:${p.color.fg};font-size:0.6rem;">${initials(p.name)}</div>
+      <span class="lb-name">${p.name}</span>
+      <div class="progress-bar-bg" style="max-width:100px;"><div class="progress-bar-fill" style="width:${pct}%;background:${barColors[i%barColors.length]};"></div></div>
+      <span class="lb-pts">${p.score}</span>`;
+    rows.appendChild(row);
+  });
+
+  const isLastRound = state.currentRound + 1 >= state.totalRounds;
+  document.getElementById('rlb-next-btn').textContent = isLastRound ? 'See final results →' : 'Continue →';
+
+  goTo('roundlb');
+}
+
+function continueFromRoundLB(){
+  state.currentRound++;
+  if(state.currentRound >= state.totalRounds){ showFinal(); return; }
+  goTo('game');
+  loadRound();
+}
+
+// ─── FINAL LEADERBOARD ────────────────────────────────────────────────────────
+function showFinal(){
+  const sorted = [...state.players].sort((a,b)=>b.score-a.score);
+  const maxScore = sorted[0]?.score||1;
+  const barColors=['var(--neon-yellow)','var(--neon-cyan)','var(--neon-purple)','var(--neon-pink)','var(--neon-green)'];
+
+  document.getElementById('final-winner').textContent = sorted[0]?.name || '—';
+
+  const rows = document.getElementById('final-lb-rows');
+  rows.innerHTML='';
+  const ranks=['🥇','🥈','🥉'];
+  sorted.forEach((p,i)=>{
+    const cls=i===0?'lb-row first':i===1?'lb-row second':i===2?'lb-row third':'lb-row other';
+    const pct=maxScore>0?Math.max(4,Math.round((p.score/maxScore)*100)):4;
+    const row=document.createElement('div');row.className=cls;
+    row.innerHTML=`<span class="lb-rank">${ranks[i]||'<span style="font-family:var(--mono);font-size:0.9rem;color:var(--muted);">'+(i+1)+'</span>'}</span>
+      <div class="avatar" style="background:${p.color.bg};color:${p.color.fg};font-size:0.6rem;">${initials(p.name)}</div>
+      <span class="lb-name">${p.name}</span>
+      <div class="progress-bar-bg" style="max-width:120px;"><div class="progress-bar-fill" style="width:${pct}%;background:${barColors[i%barColors.length]};"></div></div>
+      <span class="lb-pts">${p.score}</span>`;
+    rows.appendChild(row);
+  });
+
+  goTo('final');
+}
+
+function restartGame(){
+  state.rounds = buildRounds();
+  state.currentRound = 0;
+  state.players.forEach(p=>p.score=0);
+  goTo('game');
+  loadRound();
+}
+</script>
+<footer style="width:100%;text-align:center;padding:1.2rem 0 1.5rem;color:var(--muted);font-size:0.8rem;font-family:var(--mono);border-top:1px solid var(--border);margin-top:auto;">
+  made with ❤️ by Chargebee's favourite intern
+</footer>
+</body>
+</html>
